@@ -22,13 +22,26 @@ cleanup() {
     echo "Rolling back containers to pre-deploy images..."
     docker tag visage_site-backend:predeploy-$STAMP visage_site-backend:latest >/dev/null 2>&1 || true
     docker tag visage_site-frontend:predeploy-$STAMP visage_site-frontend:latest >/dev/null 2>&1 || true
-    docker compose up -d --no-build --no-deps backend frontend nginx || true
+    docker compose up -d --no-build --no-deps backend frontend || true
+    docker compose exec -T nginx nginx -s reload || true
   fi
 }
 trap cleanup EXIT
 
 command -v docker >/dev/null
 command -v flock >/dev/null
+
+https_code() {
+  local code
+  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 \
+    --resolve anastasia-romancha.ru:443:127.0.0.1 \
+    "$1" 2>/dev/null || true)"
+  if [[ -z "$code" ]]; then
+    echo "000"
+    return
+  fi
+  echo "$code"
+}
 
 echo "Deployment started: $STAMP"
 echo "Fetching origin/master..."
@@ -83,14 +96,21 @@ docker compose run --rm --no-deps backend alembic upgrade head
 echo "Replacing backend and frontend containers..."
 docker compose up -d --no-deps --remove-orphans backend frontend
 
+echo "Reloading nginx so it picks up the new container addresses..."
+docker compose exec -T nginx nginx -s reload
+
 echo "Waiting for application health..."
 HEALTH_OK=0
 for attempt in $(seq 1 60); do
+  home_code="$(https_code https://anastasia-romancha.ru/)"
+  api_code="$(https_code https://anastasia-romancha.ru/api/v1/openapi.json)"
   if docker compose exec -T backend python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/", timeout=2).read()' >/dev/null 2>&1 \
-     && curl -fsS --max-time 3 http://127.0.0.1/ >/dev/null 2>&1; then
+     && [[ "$home_code" == "200" ]] \
+     && [[ "$api_code" == "200" ]]; then
     HEALTH_OK=1
     break
   fi
+  echo "health attempt $attempt: home=$home_code api=$api_code"
   sleep 2
 done
 
