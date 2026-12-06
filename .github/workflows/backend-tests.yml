@@ -1,9 +1,8 @@
 name: Backend tests
 
 on:
+  # Push в master проверяет тот же набор внутри Deploy to Server.
   pull_request:
-  push:
-    branches: [master]
 
 jobs:
   test:
