@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH: str = "5/minute"
     RATE_LIMIT_REVIEW: str = "3/hour"
     RATE_LIMIT_BOOKING: str = "10/hour"
+    RATE_LIMIT_VISITS: str = "30/hour"
 
     # === Логирование ===
     DEBUG: bool = False

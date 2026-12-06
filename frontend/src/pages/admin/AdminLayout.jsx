@@ -1,8 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { LogOut, Calendar, Image, Settings, MessageSquare, Gift, Users, Tag, FolderOpen, Menu, X, CalendarDays, BarChart3, Wallet, Megaphone, ClipboardList } from 'lucide-react';
+import { LogOut, Calendar, Image, Settings, MessageSquare, Gift, Users, Tag, FolderOpen, Menu, X, CalendarDays, BarChart3, Wallet, Megaphone, ClipboardList, ChevronDown, ChevronRight } from 'lucide-react';
 import api from '../../services/api';
+
+const CLIENTS_NAV_KEY = 'admin_clients_nav_open';
+const CLIENT_PATHS = ['/admin/bookings', '/admin/clients', '/admin/certificates', '/admin/questions'];
+
+function readClientsOpen() {
+  try {
+    const stored = localStorage.getItem(CLIENTS_NAV_KEY);
+    if (stored === '0') return false;
+    if (stored === '1') return true;
+  } catch {
+    return true;
+  }
+  return true;
+}
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -10,6 +24,7 @@ export default function AdminLayout() {
   const location = useLocation();
   const [counts, setCounts] = useState({ bookings: 0, questions: 0, certificates: 0 });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [clientsOpen, setClientsOpen] = useState(readClientsOpen);
 
   useEffect(() => {
     const fetchCounts = async () => {
@@ -52,6 +67,19 @@ export default function AdminLayout() {
   };
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
+  const clientsSectionActive = CLIENT_PATHS.some((path) => isActive(path));
+
+  const toggleClients = () => {
+    setClientsOpen((open) => {
+      const next = !open;
+      try {
+        localStorage.setItem(CLIENTS_NAV_KEY, next ? '1' : '0');
+      } catch {
+        // Приватный режим может запретить запись. Меню всё равно переключится.
+      }
+      return next;
+    });
+  };
 
   const SidebarContent = () => (
     <>
@@ -63,7 +91,15 @@ export default function AdminLayout() {
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {/* Клиенты */}
         <div className="mb-2">
-          <div className="flex items-center gap-3 px-3 py-2 text-gray-700 font-medium">
+          <button
+            type="button"
+            onClick={toggleClients}
+            aria-expanded={clientsOpen}
+            className={`flex items-center gap-3 px-3 py-2 w-full rounded-lg font-medium transition ${
+              clientsSectionActive ? 'bg-[#4a7c59]/10 text-[#2d5a3b]' : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            {clientsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             <Users size={20} />
             <span>Клиенты</span>
             {(counts.bookings + counts.questions + counts.certificates) > 0 && (
@@ -71,8 +107,8 @@ export default function AdminLayout() {
                 {counts.bookings + counts.questions + counts.certificates}
               </span>
             )}
-          </div>
-          <div className="ml-6 space-y-1">
+          </button>
+          {clientsOpen && <div className="ml-6 space-y-1">
             <Link
               to="/admin/bookings"
               className={`flex items-center justify-between px-3 py-2 rounded-lg transition ${
@@ -124,7 +160,7 @@ export default function AdminLayout() {
                 <span className="bg-red-500 text-white text-xs rounded-full px-2 py-0.5">{counts.questions}</span>
               )}
             </Link>
-          </div>
+          </div>}
         </div>
 
         {/* Календарь */}

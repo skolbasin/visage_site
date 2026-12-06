@@ -6,6 +6,7 @@ import Header from './Header';
 import Footer from './Footer';
 import QuestionModal from './QuestionModal';
 import CookieBanner from './CookieBanner';
+import VisitTracker from './VisitTracker';
 
 export default function Layout() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -55,6 +56,7 @@ export default function Layout() {
 
         <QuestionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
         <CookieBanner />
+        <VisitTracker />
       </div>
     </>
   );
