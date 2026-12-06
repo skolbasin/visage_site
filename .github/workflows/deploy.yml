@@ -75,4 +75,8 @@ jobs:
           script: |
             set -e
             cd /opt/visage_site
+            # Обновляем скрипт до его запуска. Иначе он делает git pull
+            # посередине себя и выполняет уже другую версию файла.
+            git fetch --prune origin master
+            git pull --ff-only origin master
             timeout 25m ./scripts/deploy.sh

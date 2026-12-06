@@ -11,6 +11,15 @@ if ! flock -n 9; then
   exit 1
 fi
 
+# git pull заменяет этот файл. Bash дочитывает его с прежнего смещения
+# и выполняет смесь старой и новой версии. Поэтому обновляем код и
+# запускаем уже новый скрипт с начала.
+if [[ "${1:-}" != "--run" ]]; then
+  git fetch --prune origin master
+  git pull --ff-only origin master
+  exec "$0" --run
+fi
+
 LOG_DIR="$ROOT_DIR/backups/deploy"
 mkdir -p "$LOG_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -25,8 +34,7 @@ cleanup() {
   echo "Database is not restored. Dump: ${BACKUP_FILE:-unknown}"
   docker tag visage_site-backend:predeploy-$STAMP visage_site-backend:latest >/dev/null 2>&1 || true
   docker tag visage_site-frontend:predeploy-$STAMP visage_site-frontend:latest >/dev/null 2>&1 || true
-  docker compose up -d --no-build --force-recreate --no-deps backend frontend || true
-  docker compose exec -T nginx nginx -s reload || true
+  docker compose up -d --no-build --force-recreate --no-deps backend frontend nginx || true
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -77,9 +85,6 @@ wait_for_https() {
 }
 
 echo "Deployment started: $STAMP"
-echo "Fetching origin/master..."
-git fetch --prune origin master
-git pull --ff-only origin master
 TARGET_COMMIT="$(git rev-parse --short HEAD)"
 echo "Target commit: $TARGET_COMMIT"
 
@@ -115,7 +120,12 @@ echo "Building backend and frontend..."
 docker compose build --pull backend frontend
 
 echo "Checking nginx config before replacing the application..."
-if ! docker compose exec -T nginx nginx -t; then
+# Отдельный контейнер монтирует файл заново. Уже запущенный nginx
+# держит прежний inode и не видит файл после git pull.
+if ! docker run --rm \
+  -v "$ROOT_DIR/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+  -v "$ROOT_DIR/nginx/ssl:/etc/nginx/ssl:ro" \
+  nginx:alpine nginx -t; then
   echo "ERROR: nginx config test failed; application containers were not replaced" >&2
   exit 1
 fi
@@ -129,8 +139,8 @@ ROLLBACK_NEEDED=1
 echo "Replacing backend and frontend containers..."
 docker compose up -d --no-deps --remove-orphans backend frontend
 
-echo "Reloading nginx..."
-docker compose exec -T nginx nginx -s reload
+echo "Recreating nginx so the updated config is actually mounted..."
+docker compose up -d --force-recreate --no-deps nginx
 
 echo "Waiting for application health..."
 if ! wait_for_https; then
