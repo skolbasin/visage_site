@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-const CACHE_KEY = 'analytics_period_v1';
+const CACHE_KEY = 'analytics_period_v2';
 const CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 function toInputDate(d) {
@@ -25,32 +25,37 @@ function parseInputDate(value) {
   return d;
 }
 
-/** Calendar-aware month add (clamps day if target month is shorter). */
-function addCalendarMonths(date, months) {
-  const result = new Date(date.getTime());
-  const day = result.getDate();
-  result.setDate(1);
-  result.setMonth(result.getMonth() + months);
-  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
-  result.setDate(Math.min(day, lastDay));
-  return result;
-}
-
-function addDays(date, days) {
-  const result = new Date(date.getTime());
-  result.setDate(result.getDate() + days);
-  return result;
+function startOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
 function endOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0);
 }
 
-/** Default: today → last day of current month. */
+function addCalendarMonths(date, months) {
+  return new Date(date.getFullYear(), date.getMonth() + months, 1);
+}
+
+function monthRange(anchor) {
+  const start = startOfMonth(anchor);
+  return { from: toInputDate(start), to: toInputDate(endOfMonth(start)) };
+}
+
+/** Default: first → last day of the current calendar month. */
 function defaultRange() {
-  const from = new Date();
-  from.setHours(0, 0, 0, 0);
-  return { from: toInputDate(from), to: toInputDate(endOfMonth(from)) };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return monthRange(today);
+}
+
+export function isFullCalendarMonth(from, to) {
+  const fromDate = parseInputDate(from);
+  if (!fromDate || !parseInputDate(to)) {
+    return false;
+  }
+  const expected = monthRange(fromDate);
+  return expected.from === from && expected.to === to;
 }
 
 function loadCachedPeriod() {
@@ -91,35 +96,13 @@ function saveCachedPeriod(from, to) {
 
 function resolvePeriod(urlFrom, urlTo) {
   if (parseInputDate(urlFrom) && parseInputDate(urlTo)) {
-    return { from: urlFrom, to: urlTo, fromUrl: true };
+    return { from: urlFrom, to: urlTo };
   }
   const cached = loadCachedPeriod();
   if (cached) {
-    return { ...cached, fromUrl: false };
+    return cached;
   }
-  return { ...defaultRange(), fromUrl: false };
-}
-
-/**
- * @param {'week'|'month'|'quarter'|'year'} preset
- * @param {string} fromValue
- */
-function computePresetEnd(preset, fromValue) {
-  const start = parseInputDate(fromValue) || new Date();
-  start.setHours(0, 0, 0, 0);
-
-  switch (preset) {
-    case 'week':
-      return toInputDate(addDays(start, 7));
-    case 'month':
-      return toInputDate(addCalendarMonths(start, 1));
-    case 'quarter':
-      return toInputDate(addCalendarMonths(start, 3));
-    case 'year':
-      return toInputDate(addCalendarMonths(start, 12));
-    default:
-      return toInputDate(endOfMonth(start));
-  }
+  return defaultRange();
 }
 
 export function useAnalyticsPeriod() {
@@ -134,10 +117,12 @@ export function useAnalyticsPeriod() {
   const { from, to } = resolved;
 
   const setPeriod = (nextFrom, nextTo) => {
-    const safeFrom = parseInputDate(nextFrom)
-      ? nextFrom
-      : defaultRange().from;
-    const safeTo = parseInputDate(nextTo) ? nextTo : defaultRange().to;
+    const fallback = defaultRange();
+    let safeFrom = parseInputDate(nextFrom) ? nextFrom : fallback.from;
+    let safeTo = parseInputDate(nextTo) ? nextTo : fallback.to;
+    if (safeTo < safeFrom) {
+      safeTo = safeFrom;
+    }
     saveCachedPeriod(safeFrom, safeTo);
     const params = new URLSearchParams(searchParams);
     params.set('from', safeFrom);
@@ -154,11 +139,20 @@ export function useAnalyticsPeriod() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlFrom, urlTo, from, to]);
 
-  /** Extend `to` from current `from` by a calendar period. */
-  const applyPreset = (preset) => {
-    const end = computePresetEnd(preset, from);
-    setPeriod(from, end);
+  const shiftMonth = (direction) => {
+    const fromDate = parseInputDate(from) || new Date();
+    const next = monthRange(addCalendarMonths(fromDate, direction));
+    setPeriod(next.from, next.to);
   };
+
+  const goToCurrentMonth = () => {
+    const range = defaultRange();
+    setPeriod(range.from, range.to);
+  };
+
+  const currentMonth = defaultRange();
+  const isFullMonth = isFullCalendarMonth(from, to);
+  const isCurrentMonth = from === currentMonth.from && to === currentMonth.to;
 
   const apiParams = useMemo(() => {
     const fromDate = new Date(`${from}T00:00:00`);
@@ -169,5 +163,14 @@ export function useAnalyticsPeriod() {
     };
   }, [from, to]);
 
-  return { from, to, setPeriod, applyPreset, apiParams };
+  return {
+    from,
+    to,
+    setPeriod,
+    shiftMonth,
+    goToCurrentMonth,
+    isFullMonth,
+    isCurrentMonth,
+    apiParams,
+  };
 }

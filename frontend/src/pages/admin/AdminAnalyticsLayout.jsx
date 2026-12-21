@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAnalyticsPeriod } from '../../hooks/useAnalyticsPeriod';
 
 const TABS = [
@@ -13,15 +13,58 @@ const TABS = [
   { to: 'groups', label: 'Группы' },
 ];
 
-const PRESETS = [
-  { id: 'week', label: '+ неделя' },
-  { id: 'month', label: '+ месяц' },
-  { id: 'quarter', label: '+ квартал' },
-  { id: 'year', label: '+ год' },
-];
+function capitalize(value) {
+  if (!value) {
+    return '';
+  }
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatMonthTitle(isoDate) {
+  const d = new Date(`${isoDate}T00:00:00`);
+  const month = capitalize(d.toLocaleDateString('ru-RU', { month: 'long' }));
+  return `${month} ${d.getFullYear()}`;
+}
+
+function formatDayMonth(isoDate, withYear) {
+  const d = new Date(`${isoDate}T00:00:00`);
+  const dayMonth = d.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+  });
+  return withYear ? `${dayMonth} ${d.getFullYear()}` : dayMonth;
+}
+
+function formatPeriodLabel(from, to, isFullMonth) {
+  if (isFullMonth) {
+    return formatMonthTitle(from);
+  }
+  if (from === to) {
+    return formatDayMonth(from, true);
+  }
+  return `${formatDayMonth(from, false)} — ${formatDayMonth(to, true)}`;
+}
+
+function formatPeriodHint(from, to, isFullMonth) {
+  if (isFullMonth) {
+    return `${formatDayMonth(from, false)} — ${formatDayMonth(to, true)}`;
+  }
+  return 'Свой период';
+}
 
 export default function AdminAnalyticsLayout() {
-  const { from, to, setPeriod, applyPreset } = useAnalyticsPeriod();
+  const {
+    from,
+    to,
+    setPeriod,
+    shiftMonth,
+    goToCurrentMonth,
+    isFullMonth,
+    isCurrentMonth,
+  } = useAnalyticsPeriod();
+
+  const periodLabel = formatPeriodLabel(from, to, isFullMonth);
+  const periodHint = formatPeriodHint(from, to, isFullMonth);
 
   return (
     <div>
@@ -35,41 +78,62 @@ export default function AdminAnalyticsLayout() {
         </p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-sm text-gray-600">
-              С
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setPeriod(e.target.value, to)}
-                className="mt-1 block border border-gray-300 rounded-lg px-3 py-1.5"
-              />
-            </label>
-            <label className="text-sm text-gray-600">
-              По
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setPeriod(from, e.target.value)}
-                className="mt-1 block border border-gray-300 rounded-lg px-3 py-1.5"
-              />
-            </label>
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => shiftMonth(-1)}
+              className="p-1.5 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100 shrink-0"
+              aria-label="Предыдущий месяц"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <div className="px-2 min-w-0">
+              <div className="text-sm font-medium text-gray-900 truncate">
+                {periodLabel}
+              </div>
+              <div className="text-xs text-gray-500 truncate">{periodHint}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => shiftMonth(1)}
+              className="p-1.5 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100 shrink-0"
+              aria-label="Следующий месяц"
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p.id)}
-                className="px-3 py-1.5 rounded-lg text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
-                title="Конец периода считается от даты «С»"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          {!isCurrentMonth && (
+            <button
+              type="button"
+              onClick={goToCurrentMonth}
+              className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+            >
+              Этот месяц
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-end gap-2 pt-3 border-t border-gray-100">
+          <label className="text-sm text-gray-600">
+            С
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setPeriod(e.target.value, to)}
+              className="mt-1 block border border-gray-300 rounded-lg px-3 py-1.5"
+            />
+          </label>
+          <label className="text-sm text-gray-600">
+            По
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => setPeriod(from, e.target.value)}
+              className="mt-1 block border border-gray-300 rounded-lg px-3 py-1.5"
+            />
+          </label>
         </div>
       </div>
 
