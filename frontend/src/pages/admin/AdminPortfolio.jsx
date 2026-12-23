@@ -137,7 +137,7 @@ export default function AdminPortfolio() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-serif text-gray-800">Портфолио</h1>
+        <h1 className="admin-page-title">Портфолио</h1>
         <button
           onClick={() => setShowCreateForm(true)}
           className="bg-[#4a7c59] text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#3d6b4a] transition"

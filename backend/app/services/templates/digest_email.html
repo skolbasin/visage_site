@@ -52,11 +52,23 @@
             padding: 20px;
             margin: 20px 0;
         }
+        .info-block.alert {
+            background: #fef3f2;
+            border-left-color: #b42318;
+        }
         .info-block h2 {
             color: #4a7c59;
             font-size: 16px;
             font-weight: 600;
             margin-bottom: 8px;
+        }
+        .info-block.alert h2,
+        .info-block.alert p,
+        .info-block.alert li {
+            color: #b42318;
+        }
+        .info-block.alert .button {
+            background: #b42318;
         }
         .info-block p { color: #2c2c2c; }
         .info-block ul { margin: 12px 0 0 18px; color: #2c2c2c; }
@@ -92,7 +104,7 @@
                 <div class="greeting">{{ name }}, добрый день.</div>
                 <p class="lead">На {{ report_date }} есть что закрыть.</p>
                 {% for section in sections %}
-                <div class="info-block">
+                <div class="info-block{% if section.tone == 'alert' %} alert{% endif %}">
                     <h2>{{ section.title }}</h2>
                     <p>{{ section.text }}</p>
                     {% if section.items %}

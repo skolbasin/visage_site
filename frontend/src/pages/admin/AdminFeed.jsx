@@ -137,7 +137,7 @@ export default function AdminFeed() {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6">
-      <h1 className="text-2xl font-serif text-gray-800 mb-6">Бьюти-лента</h1>
+      <h1 className="admin-page-title mb-6">Бьюти-лента</h1>
 
       {/* Статистика */}
       <div className="bg-white p-4 rounded-lg shadow mb-6">

@@ -547,7 +547,7 @@ export default function AdminPlans() {
       <div className="mx-auto max-w-[1500px]">
         <header className="mb-6 flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div>
-            <h1 className="font-serif text-2xl text-gray-900 sm:text-3xl">Наши планы</h1>
+            <h1 className="admin-page-title">Наши планы</h1>
             <p className="mt-1 text-sm text-gray-500">Два листа — один общий год</p>
           </div>
           <div className="flex items-center gap-4 rounded-xl border border-[#e5e0d4] bg-[#fffdf8] px-3 py-1.5 shadow-sm">

@@ -71,7 +71,7 @@ export default function AdminBookings() {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6">
-      <h1 className="text-2xl font-serif text-gray-800 mb-6">Записи</h1>
+      <h1 className="admin-page-title mb-6">Записи</h1>
 
       {/* Фильтры */}
       <div className="mb-6 flex flex-wrap gap-2">

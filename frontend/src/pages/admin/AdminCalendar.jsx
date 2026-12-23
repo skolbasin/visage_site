@@ -192,7 +192,7 @@ export default function AdminCalendar() {
     <div className="px-0 sm:px-2">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-2xl font-serif text-gray-800">Календарь</h1>
+          <h1 className="admin-page-title">Календарь</h1>
           <p className="text-sm text-gray-500 mt-1">
             Записи клиентов для ведения расписания и аналитики
           </p>

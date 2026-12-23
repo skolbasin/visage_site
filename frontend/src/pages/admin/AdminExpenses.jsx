@@ -338,7 +338,7 @@ export default function AdminExpenses() {
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <Wallet size={22} className="text-[#4a7c59]" />
-          <h1 className="text-2xl font-sans font-semibold tracking-tight text-gray-900">Расходы</h1>
+          <h1 className="admin-page-title">Расходы</h1>
         </div>
         <button
           type="button"

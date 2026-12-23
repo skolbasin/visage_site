@@ -71,7 +71,7 @@ export default function AdminAnalyticsLayout() {
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <BarChart3 size={22} className="text-[#4a7c59]" />
-          <h1 className="text-2xl font-serif text-gray-800">Аналитика</h1>
+          <h1 className="admin-page-title">Аналитика</h1>
         </div>
         <p className="text-sm text-gray-500">
           Метрики по записям календаря: трафик, конверсия, выручка

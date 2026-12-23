@@ -11,6 +11,8 @@ from app.models.calendar_appointment import (
     ClientSource,
     Workplace,
 )
+from app.models.credit import MortgageEvent
+from app.services.credit_seed import ensure_mortgage_seed
 from app.models.expense import (
     Expense,
     ExpenseCategory,
@@ -27,7 +29,7 @@ from app.models.marketing import (
     monday_of,
     quarter_start_of,
 )
-from app.services.digest_scheduler import _is_due, _seconds_until_next
+from app.services.digest_scheduler import _is_due, _next_slot, _seconds_until_next
 from app.services.digest_service import (
     DigestSection,
     collect_reports,
@@ -354,8 +356,48 @@ def test_digest_email_renders_for_one_recipient(monkeypatch):
     assert send_digest_email(SERGEY, "Сергей", "06.11.2026", (section,)) is True
     assert captured["to"] == [SERGEY]
     assert captured["subject"] == "Утренний отчёт за 06.11.2026"
+    assert captured["from"].startswith("Анастасия Романча <")
     assert "Открыть расходы" in captured["html"]
+    assert "Расходы за 05.11.2026" in captured["text"]
     assert NASTYA not in captured["html"]
+
+
+def test_mortgage_reminder_day_before_payment(db):
+    day_before = date(2026, 12, 24)
+    _cover_expenses(db, day_before)
+    reports = _reports(db, day_before)
+    for email in (SERGEY, NASTYA):
+        section = _section(reports[email], "Ипотека")
+        assert section is not None
+        assert section.tone == "alert"
+        assert "Оплатите ипотеку" in section.text
+        assert section.link.endswith("/admin/credit")
+
+
+def test_mortgage_reminder_skipped_when_payment_recorded(db):
+    day_before = date(2026, 12, 24)
+    _cover_expenses(db, day_before)
+    loan = ensure_mortgage_seed(db)
+    db.add(
+        MortgageEvent(
+            loan_id=loan.id,
+            occurred_on=date(2026, 12, 25),
+            kind="scheduled",
+            amount=Decimal("3560.07"),
+        )
+    )
+    db.commit()
+    reports = _reports(db, day_before)
+    assert _section(reports.get(SERGEY), "Ипотека") is None
+    assert _section(reports.get(NASTYA), "Ипотека") is None
+
+
+def test_mortgage_reminder_absent_on_regular_day(db):
+    regular = date(2026, 12, 23)
+    _cover_expenses(db, regular)
+    reports = _reports(db, regular)
+    assert _section(reports.get(SERGEY), "Ипотека") is None
+    assert _section(reports.get(NASTYA), "Ипотека") is None
 
 
 def test_scheduler_runs_at_ten_moscow():
@@ -366,3 +408,8 @@ def test_scheduler_runs_at_ten_moscow():
     assert _is_due(opening) is True
     assert _seconds_until_next(before) == 60
     assert _seconds_until_next(later) == 23 * 60 * 60
+    just_before = datetime(2026, 11, 10, 9, 59, 59, tzinfo=MOSCOW_TZ)
+    slot = datetime(2026, 11, 10, 10, 0, tzinfo=MOSCOW_TZ)
+    assert _is_due(just_before) is False
+    assert _next_slot(just_before) == slot
+    assert _next_slot(slot) == slot + timedelta(days=1)

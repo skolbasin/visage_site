@@ -32,6 +32,7 @@ import AnalyticsRevenue from './pages/admin/analytics/AnalyticsRevenue';
 import AnalyticsServices from './pages/admin/analytics/AnalyticsServices';
 import AnalyticsGroups from './pages/admin/analytics/AnalyticsGroups';
 import AdminExpenses from './pages/admin/AdminExpenses';
+import AdminCredit from './pages/admin/AdminCredit';
 import AdminPlans from './pages/admin/AdminPlans';
 import AdminMarketingLayout from './pages/admin/AdminMarketingLayout';
 import MarketingHome from './pages/admin/marketing/MarketingHome';
@@ -80,6 +81,7 @@ function App() {
             <Route path="groups" element={<AnalyticsGroups />} />
           </Route>
           <Route path="expenses" element={<AdminExpenses />} />
+          <Route path="credit" element={<AdminCredit />} />
           <Route path="plans" element={<AdminPlans />} />
           <Route path="marketing" element={<AdminMarketingLayout />}>
             <Route index element={<MarketingHome />} />

@@ -62,7 +62,10 @@ async def _digest_loop() -> None:
         if _is_due(now):
             logger.info("утренний отчёт: проверка %s", now.strftime("%Y-%m-%d %H:%M"))
             await asyncio.get_running_loop().run_in_executor(None, run_digest_job)
-        next_at = _next_slot(moscow_now())
+            now = moscow_now()
+        # Тот же момент, что и в проверке. Повторный вызов часов между
+        # 09:59:59 и 10:00:00 перескакивал день и отчёт не отправлялся.
+        next_at = _next_slot(now)
         logger.info("утренний отчёт: следующий запуск %s", next_at.strftime("%Y-%m-%d %H:%M"))
         await asyncio.sleep(max((next_at - moscow_now()).total_seconds(), 1.0))
 

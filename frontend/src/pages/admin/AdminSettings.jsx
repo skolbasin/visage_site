@@ -48,7 +48,7 @@ export default function AdminSettings() {
 
   return (
     <div>
-      <h1 className="text-2xl font-serif text-gray-800 mb-6">Настройки профиля</h1>
+      <h1 className="admin-page-title mb-6">Настройки профиля</h1>
       <div className="bg-white p-6 rounded-lg shadow">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

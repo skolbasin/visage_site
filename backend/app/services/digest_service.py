@@ -13,7 +13,9 @@ from app.models.calendar_appointment import (
     AppointmentType,
     CalendarAppointment,
 )
+from app.models.credit import MortgageEvent, MortgageScheduleItem
 from app.models.digest import DigestDispatch
+from app.services.credit_seed import ensure_mortgage_seed
 from app.models.expense import Expense, ExpensePayer
 from app.models.marketing import (
     MarketingQuarter,
@@ -52,6 +54,7 @@ class DigestSection:
     items: Tuple[str, ...]
     link: str
     link_label: str
+    tone: str = "default"
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,7 @@ def collect_reports(db: Session, today: date) -> List[DigestReport]:
     _collect_calendar(db, today, buckets)
     _collect_top5(db, today, buckets)
     _collect_quarter(db, today, buckets)
+    _collect_mortgage(db, today, buckets)
     return _reports_from_buckets(contacts, buckets)
 
 
@@ -78,8 +82,16 @@ def run_daily_digest(db: Session, today: Optional[date] = None) -> List[str]:
     """Письмо каждому, у кого есть секции. Пустой отчёт не отправляется."""
     report_day = today or moscow_today()
     reports = collect_reports(db, report_day)
+    reported_keys = {report.recipient.key for report in reports}
+    for contact in admin_contacts():
+        if contact.key in reported_keys:
+            continue
+        logger.info(
+            "утренний отчёт %s: %s нечего отправлять",
+            report_day.isoformat(),
+            contact.name,
+        )
     if not reports:
-        logger.info("утренний отчёт %s: нечего отправлять", report_day.isoformat())
         return []
 
     sent: List[str] = []
@@ -282,6 +294,61 @@ def _collect_quarter(
     )
     for key in buckets:
         buckets[key].append(section)
+
+
+def _collect_mortgage(
+    db: Session,
+    today: date,
+    buckets: Dict[AdminKey, List[DigestSection]],
+) -> None:
+    loan = ensure_mortgage_seed(db)
+    tomorrow = today + timedelta(days=1)
+    item = (
+        db.query(MortgageScheduleItem)
+        .filter(
+            MortgageScheduleItem.loan_id == loan.id,
+            MortgageScheduleItem.is_fee.is_(False),
+            MortgageScheduleItem.due_on == tomorrow,
+        )
+        .first()
+    )
+    if item is None:
+        return
+    if _mortgage_cycle_recorded(db, loan.id, item.due_on, item.window_end_on):
+        return
+    amount = "{amount:.2f}".format(amount=item.total_amount).replace(".", ",")
+    section = DigestSection(
+        title="Ипотека",
+        text=(
+            "Завтра платёж по ипотеке {amount} ₽. Оплатите ипотеку "
+            "и не забудьте внести информацию на платформе."
+        ).format(amount=amount),
+        items=tuple(),
+        link=_admin_url("/admin/credit"),
+        link_label="Открыть кредит",
+        tone="alert",
+    )
+    for key in buckets:
+        buckets[key].append(section)
+
+
+def _mortgage_cycle_recorded(
+    db: Session,
+    loan_id: int,
+    due_on: date,
+    window_end_on: date,
+) -> bool:
+    row = (
+        db.query(MortgageEvent.id)
+        .filter(
+            MortgageEvent.loan_id == loan_id,
+            MortgageEvent.kind.in_(("scheduled", "early")),
+            MortgageEvent.occurred_on >= due_on,
+            MortgageEvent.occurred_on <= window_end_on,
+        )
+        .first()
+    )
+    return row is not None
 
 
 def _open_quarter_tasks(quarter: MarketingQuarter) -> Tuple[List[str], int]:

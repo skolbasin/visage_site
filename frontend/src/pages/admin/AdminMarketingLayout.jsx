@@ -16,7 +16,7 @@ export default function AdminMarketingLayout() {
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <Megaphone size={22} className="text-[#4a7c59]" />
-          <h1 className="text-2xl font-serif text-gray-800">Маркетинг</h1>
+          <h1 className="admin-page-title">Маркетинг</h1>
         </div>
         <p className="text-sm text-gray-500">
           Инструменты, которые можно вести без бюджета. У каждого своя страница, список можно расширять.
