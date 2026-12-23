@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calculator } from 'lucide-react';
+import { Calculator, Percent } from 'lucide-react';
 import AdminButton from '../../components/admin/ui/AdminButton';
 import { AdminPage, AdminPageHeader } from '../../components/admin/ui/AdminPage';
 import api from '../../services/api';
 import CreditCalculatorModal from './credit/CreditCalculatorModal';
 import CreditHistory from './credit/CreditHistory';
 import CreditLoanPanel from './credit/CreditLoanPanel';
+import CreditRatesModal from './credit/CreditRatesModal';
 import CreditSavingsPanel from './credit/CreditSavingsPanel';
 import CreditScenarios from './credit/CreditScenarios';
 import CreditSchedule from './credit/CreditSchedule';
@@ -21,6 +22,7 @@ export default function AdminCredit() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [ratesOpen, setRatesOpen] = useState(false);
 
   const load = useCallback(async (mode = earlyMode) => {
     setLoading(true);
@@ -98,10 +100,16 @@ export default function AdminCredit() {
         title="Кредит"
         lead="Ипотека и накопления в одном месте: график, досрочка и дата, когда вклад сможет закрыть долг."
         actions={(
-          <AdminButton variant="secondary" onClick={() => setCalculatorOpen(true)}>
-            <Calculator size={16} />
-            Калькулятор
-          </AdminButton>
+          <div className="flex flex-wrap gap-2">
+            <AdminButton variant="secondary" onClick={() => setRatesOpen(true)}>
+              <Percent size={16} />
+              Ставки банков
+            </AdminButton>
+            <AdminButton variant="secondary" onClick={() => setCalculatorOpen(true)}>
+              <Calculator size={16} />
+              Калькулятор
+            </AdminButton>
+          </div>
         )}
       />
       {error ? <div className="admin-alert">{error}</div> : null}
@@ -129,6 +137,7 @@ export default function AdminCredit() {
         </>
       ) : null}
       {calculatorOpen ? <CreditCalculatorModal onClose={() => setCalculatorOpen(false)} /> : null}
+      {ratesOpen ? <CreditRatesModal onClose={() => setRatesOpen(false)} /> : null}
     </AdminPage>
   );
 }

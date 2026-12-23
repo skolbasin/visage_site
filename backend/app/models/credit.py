@@ -164,3 +164,12 @@ class SavingsEvent(Base):
         back_populates="events",
         foreign_keys=[product_id],
     )
+
+
+class DepositRateSnapshot(Base):
+    __tablename__ = "deposit_rate_snapshots"
+
+    id = Column(Integer, primary_key=True, index=True)
+    fetched_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    source = Column(String(64), nullable=False)
+    payload_json = Column(Text, nullable=False)

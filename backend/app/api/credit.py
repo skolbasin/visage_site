@@ -29,6 +29,7 @@ from app.services.credit_overview import (
     load_loan,
     original_schedule_payload,
 )
+from app.services.deposit_rates import DepositRatesError, get_deposit_rates
 from app.services.mortgage_schedule import (
     ZERO,
     add_months,
@@ -75,6 +76,28 @@ def get_history(
     _: User = Depends(get_current_admin_user),
 ) -> dict[str, object]:
     return {"items": history_payload(db)}
+
+
+@router.get("/deposit-rates")
+def list_deposit_rates(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_admin_user),
+) -> dict[str, object]:
+    try:
+        return get_deposit_rates(db)
+    except DepositRatesError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/deposit-rates/refresh")
+def refresh_deposit_rates(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_admin_user),
+) -> dict[str, object]:
+    try:
+        return get_deposit_rates(db, force_refresh=True)
+    except DepositRatesError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.post("/payments")
