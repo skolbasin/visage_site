@@ -236,7 +236,7 @@ def _collect_top5(
         .options(joinedload(MarketingTop5Task.week))
         .join(MarketingTop5Week)
         .filter(
-            MarketingTop5Week.week_start <= monday,
+            MarketingTop5Week.week_start == monday,
             MarketingTop5Task.is_done.is_(False),
         )
         .order_by(MarketingTop5Week.week_start, MarketingTop5Task.position)

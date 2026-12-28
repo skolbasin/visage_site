@@ -258,6 +258,7 @@ def test_top5_follows_owner_aliases(db):
     _top5(db, this_week, "Reels", "Анастасия", 2)
     _top5(db, this_week, "Готово", "Настя", 3, done=True)
     _top5(db, this_week, "Чужое", "Маркетолог", 4)
+    _top5(db, this_week, "Без исполнителя", None, 5)
     _top5(db, this_week - timedelta(days=7), "Архив", None, 1)
     _top5(db, this_week + timedelta(days=7), "Потом", "Сергей", 1)
     reports = _reports(db, TODAY)
@@ -267,8 +268,9 @@ def test_top5_follows_owner_aliases(db):
     assert "Reels" in nastya and "Reels" not in sergey
     assert "Готово" not in sergey and "Готово" not in nastya
     assert "Потом" not in sergey and "Потом" not in nastya
-    assert "Архив" in sergey and "исполнитель не указан" in sergey
-    assert "Архив" in nastya
+    assert "Архив" not in sergey and "Архив" not in nastya
+    assert "Без исполнителя" in sergey and "исполнитель не указан" in sergey
+    assert "Без исполнителя" in nastya
     assert "Чужое" in sergey and "Маркетолог" in sergey
     assert "Чужое" in nastya
     assert _section(reports[SERGEY], "Маркетинг · Топ-5").link.endswith(
